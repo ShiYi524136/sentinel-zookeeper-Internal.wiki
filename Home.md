@@ -12,16 +12,15 @@
 - 集群流控原始版本如果不做任何修改，需要到控制台手动分配TokenServer和TokenClient，无法自动选举和宕机自动重新选举
 - 如何低侵入性方便简洁的使用sentinel
 # 控制台改造
-原始模式
-
-![](_v_images/20190315092316655_20206.png =749x)
+原始模式  
+![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190315092316655_20206.png)
 
 push模式  
-![](_v_images/20190315092426427_16740.png =838x)
+![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190315092426427_16740.png)
   
 改造如下
 1.首先找到页面规则相关的controller，该controller中有相关的规则查询、推送更新的方法，将对应的方法改为zk实现
-![](_v_images/20190318144640153_14650.png =842x)
+![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190318144640153_14650.png)
   
 2.新建AbstractZookeeperRuleProvider、AbstractZookeeperRulePublisher分别实现DynamicRuleProvider、DynamicRulePublisher来实现动态规则的获取与推送  
 AbstractZookeeperRuleProvider的获取规则方法
@@ -119,12 +118,12 @@ public long nextId(T entity) {
   
 # 客户端改造
 问题1：原始客户端接入模式需要早启动参数中增加配置，不是很方便。使用zk数据源后，客户端需要增加对应的规则监听与注册，希望能有一个统一的依赖jar完成这个事情  
-![](_v_images/20190318155700263_18281.png =665x)
+![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190318155700263_18281.png)
   
 问题2：使用集群流控功能时候，需要手动指定TokenServer和TokenClient，这样每次应用重启都需要配置一次此配置
 上述问题解决方案  
 增加一个模块sentinel-zookeeper-starter，模块目录如下  
-![](_v_images/20190318161451447_8774.png)
+![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190318161451447_8774.png)
   
 通过SPI方式发现服务，spring.factories文件内容如下，spring-boot启动时候会加载META-INF下面的的配置文件
 ```
