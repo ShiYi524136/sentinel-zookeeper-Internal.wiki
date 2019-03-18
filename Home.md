@@ -511,7 +511,7 @@ pom文件修改
         </repository>
     </distributionManagement>
 ```
-配置文件修改（yml实例）sentinel.application.enable代表是否开启sentinel，sentinel.zookeeper.autoVoteEnable代表是否开启自动选举
+配置文件修改（yml示例）sentinel.application.enable代表是否开启sentinel，sentinel.zookeeper.autoVoteEnable代表是否开启自动选举
 ```
 sentinel:
   application:
