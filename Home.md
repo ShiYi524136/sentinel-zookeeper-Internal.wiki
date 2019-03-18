@@ -502,12 +502,12 @@ pom文件修改
 <distributionManagement>
         <snapshotRepository>
             <id>snapshots</id>
-            <url>http://172.16.1.110:8081/nexus/content/repositories/snapshots</url>
+            <url>http://ip:8081/nexus/content/repositories/snapshots</url>
         </snapshotRepository>
         <repository>
             <id>releases</id>
             <name>Releases</name>
-            <url>http://172.16.1.110:8081/nexus/content/repositories/releases</url>
+            <url>http://ip:8081/nexus/content/repositories/releases</url>
         </repository>
     </distributionManagement>
 ```
