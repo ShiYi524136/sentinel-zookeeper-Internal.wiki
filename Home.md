@@ -1,17 +1,18 @@
 
-# 目录
+# 1. 目录
 - 介绍
 - 问题
 - 控制台改造
 - 客户端改造
 - 自动选举
-# 介绍
+- 监控信息持久化
+# 2. 介绍
 [sentinel-github介绍](https://github.com/alibaba/Sentinel/wiki/介绍)
-# 问题
+# 3. 问题
 - sentinel开源版本原始模式，如果不做任何修改，Dashboard的推送规则方式是通过API将规则推送至客户端并直接更新到内存中，这就将导致重启应用规则就失效需要重新添加规则
 - 集群流控原始版本如果不做任何修改，需要到控制台手动分配TokenServer和TokenClient，无法自动选举和宕机自动重新选举
 - 如何低侵入性方便简洁的使用sentinel
-# 控制台改造
+# 4. 控制台改造
 原始模式  
 ![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190315092316655_20206.png)
 
@@ -116,7 +117,7 @@ public long nextId(T entity) {
         </dependency>
 ```
   
-# 客户端改造
+# 5. 客户端改造
 问题1：原始客户端接入模式需要早启动参数中增加配置，不是很方便。使用zk数据源后，客户端需要增加对应的规则监听与注册，希望能有一个统一的依赖jar完成这个事情  
 ![image](https://raw.githubusercontent.com/wiki/ShiYi524136/sentinel-zookeeper-Internal/_v_images/20190318155700263_18281.png)
   
@@ -523,4 +524,92 @@ sentinel:
     enable: true
     address: localhost:2181
     autoVoteEnable: true
+``` 
+
+# 6. 监控信息持久化（develop分支）
+修改MetricEntity类  
+```
+@Document(indexName="elasticsearch")
+public class MetricEntity {
+    @Id
+    private Long id;
+    private Date gmtCreate;
+    private Date gmtModified;
+    @Field
+    private String app;
+    /**
+     * 监控信息的时间戳
+     */
+    private Date timestamp;
+    @Field
+    private String resource;
+    private Long passQps;
+    private Long successQps;
+    private Long blockQps;
+    private Long exceptionQps;
+```
+增加MetricEntity ES操作类  
+```
+/**
+ * @Description MetricEntity
+        * @author: cc
+        * @Date: 2019-03-26
+        */
+public interface MetricEntityRepository extends ElasticsearchRepository<MetricEntity, Long> {
+
+    List<MetricEntity> findByResource(String resource);
+
+    List<MetricEntity> findByApp(String App);
+
+}
+```
+
+修改MetricEntityRepository类三个方法（queryByAppAndResourceBetween，save，listResourcesOfApp），下面举例queryByAppAndResourceBetween
+```
+@Override
+    public synchronized List<MetricEntity> queryByAppAndResourceBetween(String app, String resource,
+                                                                        long startTime, long endTime) {
+        List<MetricEntity> results = new ArrayList<>();
+        if (StringUtil.isBlank(app)) {
+            return results;
+        }
+
+        // TODO: 2019/3/26 将时间的查询范围处理放在ES查询中(在公司所剩时日不多了，留给后人弄吧，哈哈~)
+        if (dashboardProperties.getApplication().isEnable()) {
+            List<MetricEntity> list = metricEntityRepository.findByApp(app);
+            /*QueryBuilder queryBuilder = QueryBuilders.rangeQuery("timestamp")
+                    .from(startTime)
+                    .to(endTime)
+                    .includeLower(true)
+                    .includeUpper(true);
+            Iterable<MetricEntity> list2 = metricEntityRepository.search(queryBuilder);*/
+            return list.stream().filter(entity -> (entity.getResource().equals(resource))).
+                    filter(entry -> entry.getTimestamp().getTime() >= startTime).
+                    filter(entry -> entry.getTimestamp().getTime() <= endTime).collect(Collectors.toList());
+        }
+
+        Map<String, ConcurrentLinkedHashMap<Long, MetricEntity>> resourceMap = allMetrics.get(app);
+        if (resourceMap == null) {
+            return results;
+        }
+        ConcurrentLinkedHashMap<Long, MetricEntity> metricsMap = resourceMap.get(resource);
+        if (metricsMap == null) {
+            return results;
+        }
+        for (Entry<Long, MetricEntity> entry : metricsMap.entrySet()) {
+            if (entry.getKey() >= startTime && entry.getKey() <= endTime) {
+                results.add(entry.getValue());
+            }
+        }
+        return results;
+    }
+```
+
+pom增加依赖elasticsearch依赖
+```
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
+            <version>${spring.boot.version}</version>
+        </dependency>
 ```
